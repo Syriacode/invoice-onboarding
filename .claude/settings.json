@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "WebFetch",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Edit(customer/**)"
+    ]
+  }
+}
