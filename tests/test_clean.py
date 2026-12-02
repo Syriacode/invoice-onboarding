@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from invoices.clean import clean, parse_date, vendor_key, write_outputs
+from invoices.clean import clean, parse_date, read_clean, vendor_key, write_outputs
 
 HEADER = "Invoice #,Line,Vendor,Invoice Date,Description,Amount,Status\n"
 CUSTOMER_FILE = Path(__file__).parent.parent / "customer" / "invoices.csv"
@@ -84,6 +84,12 @@ def test_write_outputs(tmp_path: Path) -> None:
     ]
     header = (tmp_path / "out" / "clean.csv").read_text(encoding="utf-8").splitlines()[0]
     assert header == "invoice,line,vendor_key,date,description,amount_cents"
+
+
+def test_read_clean_gives_back_what_write_outputs_wrote(tmp_path: Path) -> None:
+    result = clean(CUSTOMER_FILE)
+    write_outputs(result, tmp_path / "out")
+    assert read_clean(tmp_path / "out" / "clean.csv") == result.lines
 
 
 def test_real_customer_file() -> None:

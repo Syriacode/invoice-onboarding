@@ -1,20 +1,31 @@
-"""Command line: py -m invoices clean customer/invoices.csv"""
+"""Command line: py -m invoices clean | load"""
 
 import argparse
 from collections.abc import Sequence
 
-from invoices.clean import clean, write_outputs
+import httpx
+
+from invoices.clean import clean, read_clean, write_outputs
+from invoices.load import LoadError, load
 from invoices.money import format_cents
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="invoices")
     commands = parser.add_subparsers(dest="command", required=True)
+
     clean_cmd = commands.add_parser("clean", help="clean the customer's invoice export")
     clean_cmd.add_argument(
         "path", nargs="?", default="customer/invoices.csv", help="the customer's CSV"
     )
     clean_cmd.add_argument("--out", default="out", help="folder for clean.csv and rejects.csv")
+
+    load_cmd = commands.add_parser("load", help="pay the clean invoices through the ledger")
+    load_cmd.add_argument("--ledger", default="http://localhost:8080", help="ledger base URL")
+    load_cmd.add_argument("--clean", default="out/clean.csv", help="the cleaned lines to pay")
+    load_cmd.add_argument(
+        "--accounts", default="out/accounts.json", help="where account name -> id is kept"
+    )
     return parser
 
 
@@ -35,6 +46,35 @@ def run_clean(path: str, out: str) -> int:
     return 0
 
 
+def run_load(ledger: str, clean_path: str, accounts_path: str) -> int:
+    try:
+        lines = read_clean(clean_path)
+    except FileNotFoundError:
+        print(f"stopped: {clean_path} not found; run 'py -m invoices clean' first")
+        return 1
+    try:
+        with httpx.Client(base_url=ledger, timeout=10) as http:
+            results = load(lines, http, accounts_path)
+    except (LoadError, httpx.HTTPError) as err:
+        print(f"stopped: {err}")
+        return 1
+
+    for r in results:
+        detail = (
+            f"{r.http_status}: {r.error}" if r.status == "failed" else f"transfer {r.transfer_id}"
+        )
+        amount = format_cents(r.amount_cents)
+        print(f"{r.invoice:<16} {r.to:<32} {amount:>12}  {r.status:<9} {detail}")
+    counts = {s: sum(r.status == s for r in results) for s in ("paid", "replayed", "failed")}
+    print(
+        f"{len(results)} transfers: {counts['paid']} paid, "
+        f"{counts['replayed']} replayed, {counts['failed']} failed"
+    )
+    return 1 if counts["failed"] else 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "load":
+        return run_load(args.ledger, args.clean, args.accounts)
     return run_clean(args.path, args.out)

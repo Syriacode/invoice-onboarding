@@ -166,3 +166,19 @@ def write_outputs(result: CleanResult, out_dir: Path | str = "out") -> None:
     out.mkdir(parents=True, exist_ok=True)
     _write_csv(out / "clean.csv", Line, result.lines)
     _write_csv(out / "rejects.csv", Reject, result.rejects)
+
+
+def read_clean(path: Path | str) -> list[Line]:
+    """Read out/clean.csv back into Lines (the inverse of write_outputs)."""
+    with open(path, encoding="utf-8", newline="") as f:
+        return [
+            Line(
+                invoice=row["invoice"],
+                line=int(row["line"]),
+                vendor_key=row["vendor_key"],
+                date=row["date"],
+                description=row["description"],
+                amount_cents=int(row["amount_cents"]),
+            )
+            for row in csv.DictReader(f)
+        ]

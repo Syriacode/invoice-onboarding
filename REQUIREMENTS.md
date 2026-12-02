@@ -71,8 +71,18 @@ Decided without asking Maria:
 - Maria: what is the correct date for INV-1017 (it says 2026-11-31)?
 - Maria: who is the vendor for INV-1018 (coffee for the staff room, $36.50)?
 - Maria: how will the $145.00 Staples credit (INV-1009) be recovered?
-- Sam (IT): `API_NOTES.md` shows amounts as decimals (`125.50`), says nothing about safe retries or
-  looking up an account by name, and gives no error format. We will check the real API before loading.
+- Sam (IT): please correct `API_NOTES.md` (see API findings below).
+
+## API findings
+
+Found by calling the real ledger by hand and following `API_NOTES.md` literally:
+
+- **A1** The `Idempotency-Key` header is required on `POST /transfers`. Without it the ledger answers 400
+  "an idempotency key is required". The notes never mention it.
+- **A2** `amount` is integer cents. The notes' example `125.50` gives 400 "invalid JSON", which does not
+  say why.
+- **A3** There is no lookup by name: `GET /accounts` gives 405, and creating an account whose name exists
+  gives 409. So the loader keeps its own name-to-id map in `out/accounts.json`, and that file must be kept.
 
 ## Problems found in the data
 
