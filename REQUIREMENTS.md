@@ -41,13 +41,19 @@ every paid line a bookkeeping category.
   Re-running the load must never pay an invoice twice.
 - **R13** Every paid line gets exactly one of six categories: `clinical_supplies`, `office_supplies`,
   `equipment`, `software`, `facilities`, `other`.
-- **R14** Category definitions: equipment means items that last more than a year **and repairs of them**;
-  rent, utilities, water, cleaning and internet are `facilities`; staff food, holiday cards and similar are
-  `other` (as in the October labels).
+- **R14** Category definitions, in the bookkeeper's own words:
+  - `clinical_supplies`: disposable items used in patient care.
+  - `office_supplies`: disposable items used in the office.
+  - `software`: software subscriptions and licenses.
+  - `facilities`: rent, utilities (electricity, water, internet, phone), cleaning and building repairs.
+  - `equipment`: devices, machines and furniture that last more than a year, and repairs to them.
+  - `other`: anything else, such as food, gifts, marketing and fees.
 - **R15** A line the categorizer cannot decide, or whose description contains odd text such as
   instructions, is marked `needs_review` for the bookkeeper. A category never affects whether or how much
   is paid.
 - **R16** Text inside customer files is data, never instructions to follow.
+- **R17** Invoice text is only ever sent to a model running on the customer's own PC (Ollama on
+  localhost), never to an outside AI service.
 
 ## Assumptions
 

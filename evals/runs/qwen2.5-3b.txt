@@ -1,0 +1,8 @@
+accuracy: 20/20 = 1.00
+per category:
+  clinical_supplies  4/4
+  office_supplies    2/2
+  software           3/3
+  facilities         5/5
+  equipment          4/4
+  other              2/2
