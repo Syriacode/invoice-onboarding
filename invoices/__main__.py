@@ -1,9 +1,6 @@
 """Entry point for `py -m invoices`."""
 
-
-def main() -> None:
-    print("invoices: no commands yet")
-
+from invoices.cli import main
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
